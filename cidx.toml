@@ -206,7 +206,7 @@ workflow = "none"
 description = "Create new release with version bump"
 # Pinned by digest like every catalogue image (rule 1); Renovate moves it
 # together with the commitizen preset, under the same cooldown.
-image = "commitizen/commitizen:4.19.3@sha256:049443ca2fcb3fd55741736f4fcd02abc0a61ad142559bcbd8c3427922c3d2fd"
+image = "commitizen/commitizen:4.19.4@sha256:6a4062bc8205d74e206d850ee18d425d25fb0954d58db2f73a80ce0dcf446ef2"
 command = "bump --yes --no-verify"
 workdir = "/app"
 volumes = [
