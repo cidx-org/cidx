@@ -32,6 +32,7 @@ var overrideKeys = map[string]bool{
 	"pull_policy": true,
 	"timeout":     true,
 	"dns":         true,
+	"network":     true,
 }
 
 // UnknownOverrideKeys returns the keys of a `[containers.<name>]` section that

@@ -238,6 +238,9 @@ func NewPodmanExecutor(dryRun, verbose, quiet bool) (*PodmanExecutor, error) {
 }
 
 func (e *PodmanExecutor) Run(ctx context.Context, cfg *config.ContainerConfig) error {
+	if cfg.Network != nil {
+		return errNoPodmanGuard
+	}
 	return e.inner.Run(ctx, cfg)
 }
 

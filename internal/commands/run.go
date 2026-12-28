@@ -11,6 +11,7 @@ import (
 	"github.com/cidx-org/cidx/v3/pkg/environment"
 	"github.com/cidx-org/cidx/v3/pkg/events"
 	"github.com/cidx-org/cidx/v3/pkg/executor"
+	"github.com/cidx-org/cidx/v3/pkg/netguard"
 	"github.com/cidx-org/cidx/v3/pkg/pipeline"
 	"github.com/urfave/cli/v2"
 )
@@ -50,7 +51,9 @@ Examples:
   cidx run trivy                       # Run single tool
   cidx run --parallel security         # Parallel execution (local only)
   cidx run -p -j 4 security            # Parallel with 4 concurrent
-  cidx run --dry-run ci                # Dry-run full pipeline`,
+  cidx run --dry-run ci                # Dry-run full pipeline
+  cidx run --network public ci         # Keep containers off the local network
+  cidx run --network public --allow-destination 192.168.1.10:8006 deploy`,
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
 				Name:    "dry-run",
@@ -84,6 +87,14 @@ Examples:
 				Usage: "Stream container output live, at the normal log level (CI runs are quiet by default)",
 			},
 			&cli.StringFlag{
+				Name:  "network",
+				Usage: "'public': containers reach public IPv4 addresses only, never a local or private one (Docker only; unset: the engine's ordinary network)",
+			},
+			&cli.StringSliceFlag{
+				Name:  "allow-destination",
+				Usage: "With --network public, also open this exact `IP:PORT` (repeatable)",
+			},
+			&cli.StringFlag{
 				Name:    "nats-url",
 				EnvVars: []string{"CIDX_NATS_URL"},
 				Usage:   "Publish run events to this NATS server (nats://host:port); unset publishes nothing",
@@ -115,6 +126,16 @@ Examples:
 			dryRun := c.Bool("dry-run")
 			verbose := c.Bool("verbose")
 			quiet := ResolveQuiet(c.Bool("quiet"), c.Bool("stream"), verbose, environment.Detect().IsCI)
+
+			// An empty value is a variable that did not expand, not a request
+			// for the ordinary network.
+			if c.IsSet("network") && c.String("network") == "" {
+				return fmt.Errorf("--network was given no value: only %q is accepted", netguard.Public)
+			}
+			network, err := netguard.New(c.String("network"), c.StringSlice("allow-destination"))
+			if err != nil {
+				return err
+			}
 
 			backend := executor.ParseBackendType(c.String("backend"))
 			parallel := c.Bool("parallel")
@@ -173,6 +194,7 @@ Examples:
 				Parallel:    parallel,
 				Concurrency: concurrency,
 				Events:      emitter,
+				Network:     network,
 			}
 
 			// Create runner with selector

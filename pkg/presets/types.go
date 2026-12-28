@@ -6,6 +6,8 @@ import (
 	"net"
 	"strconv"
 	"strings"
+
+	"github.com/cidx-org/cidx/v3/pkg/netguard"
 )
 
 // Preset defines a complete tool configuration with sensible defaults
@@ -46,6 +48,7 @@ type Preset struct {
 	PullPolicy      string            `yaml:"pull_policy,omitempty" toml:"pull_policy,omitempty"` // always, if-not-present, never (default: env-based)
 	Timeout         string            `yaml:"timeout,omitempty" toml:"timeout,omitempty"`         // duration string (e.g., "5m", "45m"), default: 30m
 	DNS             []string          `yaml:"dns,omitempty" toml:"dns,omitempty"`                 // DNS servers (IP addresses); empty keeps the runtime default (#543)
+	Network         []string          `yaml:"network,omitempty" toml:"network,omitempty"`         // <ip>:<port> destinations it needs; a need, never a permission (`cidx run --network`)
 }
 
 // Option defines a configurable parameter for a preset.
@@ -123,6 +126,11 @@ func (p *Preset) MergeWith(overrides map[string]any) *Preset {
 	if dnsRaw, has := overrides["dns"]; has {
 		if dns, ok := normalizeStringSliceOverride(dnsRaw); ok {
 			merged.DNS = dns
+		}
+	}
+	if networkRaw, has := overrides["network"]; has {
+		if network, ok := normalizeStringSliceOverride(networkRaw); ok {
+			merged.Network = network
 		}
 	}
 
@@ -330,6 +338,11 @@ func PresetFromOverrides(name string, overrides map[string]any) Preset {
 			p.DNS = dns
 		}
 	}
+	if networkRaw, has := overrides["network"]; has {
+		if network, ok := normalizeStringSliceOverride(networkRaw); ok {
+			p.Network = network
+		}
+	}
 
 	return p
 }
@@ -384,6 +397,26 @@ func DNSProblem(name string, overrides map[string]any) error {
 	for _, server := range servers {
 		if net.ParseIP(server) == nil {
 			return fmt.Errorf("[containers.%s] dns: %q is not an IP address", name, server)
+		}
+	}
+	return nil
+}
+
+// NetworkProblem reports why the `network` key of a `[containers.NAME]` section
+// cannot be used, or nil. A need nobody can read would be a need nobody checks,
+// so it is refused when the file is read, with or without `--network`.
+func NetworkProblem(name string, overrides map[string]any) error {
+	raw, has := overrides["network"]
+	if !has {
+		return nil
+	}
+	needs, ok := normalizeStringSliceOverride(raw)
+	if !ok {
+		return fmt.Errorf("[containers.%s] network must be a list of <ip>:<port> destinations, e.g. network = [\"192.168.1.10:8006\"]", name)
+	}
+	for _, need := range needs {
+		if _, err := netguard.ParseDestination(need); err != nil {
+			return fmt.Errorf("[containers.%s] network: %w", name, err)
 		}
 	}
 	return nil

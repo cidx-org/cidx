@@ -29,6 +29,8 @@ cidx run <name> [flags]
 - `--stream`: Stream container output live, at the normal log level.
 - `--parallel, -p`: Run containers in parallel (local only).
 - `--concurrency, -j`: Max concurrent containers (default: 2).
+- `--network public`: Containers reach public IPv4 addresses only, never a local or private one. Unset, they keep the engine's ordinary network.
+- `--allow-destination <ip>:<port>`: With `--network public`, also open this exact destination. Repeatable.
 - `--nats-url` (env `CIDX_NATS_URL`): Publish structured run events to this NATS server. Unset, nothing is published and no connection is tried.
 - `--nats-creds` (env `CIDX_NATS_CREDS`): NATS credentials file. An account can also be given with `CIDX_NATS_USER` and `CIDX_NATS_PASSWORD` (environment only, see [run events](events.md)).
 - `--nats-subject` (env `CIDX_NATS_SUBJECT`): Subject of the run events (default: `cidx.run.events`).
@@ -55,6 +57,56 @@ them. `--stream` turns the buffering off and nothing else:
 prints the raw JSON of every image pull with it — which is why this repository's
 own `ci.yml` runs `./bin/cidx run --stream test` (issue #273). `--stream` wins
 over `--quiet` when both are given.
+
+#### Keeping containers off the local network
+
+On the engine's ordinary network a container reaches everything the machine
+reaches: the router, the NAS, the host's own port 22. `--network public` takes
+that away from every container of the run:
+
+```bash
+cidx run --network public ci
+cidx run --network public --allow-destination 192.168.1.10:8006 deploy
+```
+
+- **Reachable**: public IPv4 addresses, the container's own loopback, and port 53
+  of the engine's default DNS server.
+- **Refused**: private, local, shared (`100.64.0.0/10`), link-local, reserved,
+  multicast and broadcast addresses, and all IPv6.
+- **Opened by the launcher only**: `--allow-destination` takes one IPv4 address
+  and one port, for TCP and UDP. A name, a range or a missing port is refused. A
+  container states what it needs with
+  [`network`](container-options.md#network); if the command line does not open
+  it, nothing starts and the message names the container.
+- **Reported**: what a container was refused is listed when it ends, and in
+  `refused_destinations` of its [finished event](events.md). The list stops at
+  1000 entries and gives the total.
+
+How it works: for each container cidx first starts a guard, from the same image,
+holding a copy of the cidx binary and the `NET_ADMIN` right alone. The guard
+installs nftables rules in its own network, checks that they refuse, and only
+then does the container start, inside that network and without `NET_ADMIN` or
+`NET_RAW`. If any step fails, the container is not started and the reason is
+given. Nothing needs root on the host and no other image is pulled. A bounded
+container is not reused: it is removed with its guard at the end of the run,
+Ctrl-C included.
+
+Limits:
+
+- A `privileged` container, or one that mounts the engine's socket, is not
+  bounded, and cidx says so when it starts it.
+- Docker only. With Podman the option is refused and nothing starts.
+- cidx must be a statically linked Linux binary, which the release binaries are.
+  Build with `CGO_ENABLED=0` otherwise.
+- If cidx is killed with `SIGKILL`, the guard ends by itself and the container
+  loses its network, but nobody is left to stop the container: `cidx cleanup`
+  removes it.
+
+To prove it on your own engine:
+
+```bash
+go test -count=1 -v -run TestNetworkPublicOnARealEngine ./internal/commands
+```
 
 ### `cidx preset`
 

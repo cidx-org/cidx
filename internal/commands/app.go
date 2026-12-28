@@ -1,8 +1,11 @@
 package commands
 
 import (
+	"os"
+
 	"github.com/cidx-org/cidx/v3/pkg/executor"
 	"github.com/cidx-org/cidx/v3/pkg/generate"
+	"github.com/cidx-org/cidx/v3/pkg/netguard"
 	"github.com/urfave/cli/v2"
 )
 
@@ -16,6 +19,12 @@ var Version = "dev"
 // nothing but the ldflags symbol and the call to this function, so that the
 // command tree lives in a package the godog suite can import (issue #317).
 func Run(buildVersion string, args []string) error {
+	// Inside the guard container of `cidx run --network public`, this binary is
+	// the guard and has no command tree, configuration or project.
+	if len(args) > 1 && args[1] == netguard.Command {
+		return netguard.Main(args[2:], os.Stdin, os.Stdout)
+	}
+
 	// Resolve the version once, before any propagation: `go install` applies no
 	// ldflags, so the real version comes from the embedded build info (#205).
 	Version = resolveVersion(buildVersion)

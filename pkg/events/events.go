@@ -95,6 +95,10 @@ type Event struct {
 	// FailedContainer is the first container that failed, on a failed
 	// phase.finished or run.finished when there is one.
 	FailedContainer string `json:"failed_container,omitempty"`
+
+	// RefusedDestinations is what the container tried to reach and `--network
+	// public` refused, e.g. "192.168.1.1:22/tcp", on container.finished only.
+	RefusedDestinations []string `json:"refused_destinations,omitempty"`
 }
 
 // Emitter receives the events of one run. Emit never fails and never blocks the

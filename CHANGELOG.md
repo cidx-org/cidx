@@ -1,3 +1,13 @@
+## v3.16.0 (2026-12-28)
+
+### Feat
+
+- **run**: `cidx run --network public` keeps containers off the local network. They reach public IPv4 addresses and port 53 of the engine's default DNS server, never a private, local, shared, link-local or broadcast address, nor IPv6. `--allow-destination <ip>:<port>` (repeatable) opens one exact destination. A container declares what it needs with `network = ["192.168.1.10:8006"]`; what the command line does not open stops the target before any container starts. The nftables rules are installed by cidx itself in a guard container of the check's own image, before the check starts, and the check runs without `NET_ADMIN` or `NET_RAW`. If the rules cannot be installed, nothing starts. Refused destinations are listed at the end of the container and in `refused_destinations` of its finished event. Docker only: Podman is refused. Without the option nothing changes
+
+### Fix
+
+- **security**: the Rust presets (`cargo-build`, `cargo-publish`, `cargo-test`, `clippy`, `rustfmt`) move to `rust:1.100.1-slim`, whose linux-libc-dev carries the fix of CVE-2026-98432. Nine members of `rust-debian-libraries-not-reached` whose fix Debian has published (six OpenSSL, three glibc) are removed; the others are not renewed and keep their review date
+
 ## v3.15.10 (2026-11-20)
 
 ### Fix

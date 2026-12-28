@@ -26,6 +26,7 @@ timeout = "10m"              # a structural key, from the table below
 | `ephemeral`   | bool            | Never reuse this container — see below.                                 |
 | `pull_policy` | string          | `always`, `if-not-present` or `never`.                                  |
 | `dns`         | list of strings | DNS servers (IP addresses) for the container. Default: the runtime's.   |
+| `network`     | list of strings | Private `ip:port` destinations the container needs — see below.         |
 | `timeout`     | duration string | e.g. `"10m"`. Empty means the default 30m.                              |
 
 A preset may declare **options of its own** on top of these — `severity` above
@@ -95,6 +96,26 @@ instead, and which one depends on whose problem it is:
 
 A container's `dns` wins over the daemon's, as `docker run --dns` does.
 
+## `network`
+
+```toml
+[containers.deploy]
+network = ["192.168.1.10:8006"]
+```
+
+The destinations this container needs that are not public addresses. It is a
+**declaration, not a permission**: it opens nothing. Under
+[`cidx run --network public`](cli.md#keeping-containers-off-the-local-network),
+a declared destination that the command line does not open with
+`--allow-destination` stops the target before any container starts, and the
+message names the container. Without `--network` the key changes nothing.
+
+Each entry is one IPv4 address and one port. A hostname, a range or a missing
+port is refused when `cidx.toml` is read. A preset can declare the key too.
+
+A private server in `dns` follows the same rule, on port 53:
+`dns = ["192.168.1.53"]` needs `--allow-destination 192.168.1.53:53`.
+
 ## `cargo_cache`: a Rust gate without the network
 
 The Rust presets (`cargo-test`, `cargo-build`, `clippy`, `rustfmt`) take
@@ -121,7 +142,7 @@ Prepare the seed once, with the network, from the project's `Cargo.lock`:
 
 ```bash
 docker run --rm -v "$PWD":/work -v /srv/cargo-seed:/c -e CARGO_HOME=/c -w /work \
-  rust:1.97.1-slim cargo fetch --locked
+  rust:1.100.1-slim cargo fetch --locked
 ```
 
 `clippy` and `rustfmt` now run `rustup component add` only when the component

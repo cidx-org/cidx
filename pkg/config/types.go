@@ -5,6 +5,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/cidx-org/cidx/v3/pkg/netguard"
 )
 
 // ProviderConfig defines git remote provider settings (GitHub, GitLab)
@@ -401,6 +403,10 @@ type ContainerConfig struct {
 	Timeout     string   // duration string (e.g., "5m", "45m"), empty = default 30m
 	DNS         []string // DNS servers for the container; empty = the runtime default
 	Workspace   string   // Absolute project path; scopes the container name (#197)
+
+	// Network bounds what the container reaches (`cidx run --network public`).
+	// Nil is the engine's ordinary network.
+	Network *netguard.Policy
 }
 
 // Action represents an automated workflow configuration

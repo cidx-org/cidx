@@ -169,6 +169,9 @@ Containers are **recreated** (not reused) when:
    are recreated once
 3. **The container predates the hash label** — it can't be proven current
 4. **`CIDX_NO_REUSE` is set** — escape hatch that forces a recreate every run
+5. **The run is bounded with `--network public`** — the container lives in the
+   network of a guard that ends with the run, so it is created for the run and
+   removed after it. The next ordinary run starts from a new container
 
 If the container name is held by a container that carries `managed-by=cidx`,
 cidx reclaims it (removes and recreates). If it is held by a container cidx does

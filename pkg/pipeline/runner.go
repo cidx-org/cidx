@@ -14,6 +14,7 @@ import (
 	"github.com/cidx-org/cidx/v3/pkg/environment"
 	"github.com/cidx-org/cidx/v3/pkg/events"
 	"github.com/cidx-org/cidx/v3/pkg/executor"
+	"github.com/cidx-org/cidx/v3/pkg/netguard"
 	"github.com/cidx-org/cidx/v3/pkg/presets"
 	"github.com/sirupsen/logrus"
 )
@@ -26,6 +27,10 @@ type RunnerOptions struct {
 
 	// Events receives the structured events of the run. Nil publishes nothing.
 	Events events.Emitter
+
+	// Network bounds what every container of the run reaches. Nil leaves them on
+	// the engine's ordinary network.
+	Network *netguard.Policy
 }
 
 // ExecutorSelector supplies the container backend. The runner owns phase
@@ -46,6 +51,7 @@ type Runner struct {
 	parallel    bool
 	concurrency int
 	events      events.Emitter
+	network     *netguard.Policy
 
 	// failedMu guards failed: the first container to fail during the current run.
 	failedMu sync.Mutex
@@ -169,6 +175,7 @@ func NewRunnerWithOptions(cfg *config.Config, selector ExecutorSelector, opts Ru
 		parallel:    parallel,
 		concurrency: opts.Concurrency,
 		events:      emitter,
+		network:     opts.Network,
 	}
 }
 
@@ -194,7 +201,66 @@ func (r *Runner) Run(ctx context.Context, target string) error {
 	return err
 }
 
+// containersOf lists the containers a target runs, resolving it in the same
+// order as run. An unknown target has none, and run says why.
+func (r *Runner) containersOf(target string) []string {
+	var phases []string
+	if pipeline, isPipeline := r.config.Pipelines[target]; isPipeline {
+		phases = pipeline.Phases
+	} else if _, isPhase := r.config.Phases[target]; isPhase {
+		phases = []string{target}
+	} else if _, _, err := presets.Lookup(target, r.config.Overrides[target]); err == nil {
+		return []string{target}
+	} else if target == "all" {
+		phases = slices.Sorted(maps.Keys(r.config.Phases))
+	}
+	var names []string
+	for _, phase := range phases {
+		for _, name := range r.config.Phases[phase].Containers {
+			if !slices.Contains(names, name) {
+				names = append(names, name)
+			}
+		}
+	}
+	return names
+}
+
+// checkNetworkNeeds refuses a target whose containers need a destination the
+// launcher did not open, before any of them starts: a declaration in the
+// repository states a need, only the command line grants it.
+func (r *Runner) checkNetworkNeeds(target string) error {
+	if r.network == nil {
+		return nil
+	}
+	var refused []string
+	for _, name := range r.containersOf(target) {
+		preset, overrides, err := presets.Lookup(name, r.config.Overrides[name])
+		if err != nil {
+			continue // reported when its turn comes
+		}
+		merged := preset.MergeWith(overrides)
+		missing, err := r.network.Missing(merged.Network, merged.DNS)
+		if err != nil {
+			refused = append(refused, fmt.Sprintf("  %s: %v", name, err))
+		}
+		for _, destination := range missing {
+			refused = append(refused, fmt.Sprintf("  %s needs %s: open it with --allow-destination %s", name, destination, destination))
+		}
+	}
+	if len(refused) == 0 {
+		return nil
+	}
+	return fmt.Errorf("nothing was started: --network %s refuses what these containers need\n%s", netguard.Public, strings.Join(refused, "\n"))
+}
+
 func (r *Runner) run(ctx context.Context, target string) error {
+	if err := r.checkNetworkNeeds(target); err != nil {
+		return err
+	}
+	if r.network != nil {
+		r.logger.Infof("🔒 Network: %s", r.network)
+	}
+
 	// Check if target is a named pipeline
 	if pipeline, isPipeline := r.config.Pipelines[target]; isPipeline {
 		return r.RunPipeline(ctx, target, pipeline)
@@ -577,6 +643,16 @@ func (r *Runner) runTool(ctx context.Context, toolName, phaseName string) error 
 		Workspace:   r.config.Workspace,
 	}
 
+	var refused netguard.Refusals
+	if r.network != nil {
+		policy := *r.network
+		policy.Report = func(got netguard.Refusals) { refused = got }
+		containerConfig.Network = &policy
+		if reason := executor.NotBounded(containerConfig); reason != "" {
+			r.logger.Warnf("  ⚠️  --network %s does not bound %s: %s", netguard.Public, toolName, reason)
+		}
+	}
+
 	// If execution mode forces dry-run (local safety), show what would be done
 	// Only names, image and outcome leave through the events: the container's
 	// output, command and environment never do.
@@ -609,7 +685,9 @@ func (r *Runner) runTool(ctx context.Context, toolName, phaseName string) error 
 
 	// Execute
 	err = exec.Run(ctx, containerConfig)
-	r.emit(events.Finish(announced, start, err))
+	finished := events.Finish(announced, start, err)
+	finished.RefusedDestinations = refused.Destinations
+	r.emit(finished)
 	return err
 }
 

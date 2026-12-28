@@ -42,6 +42,7 @@ type PresetTOML struct {
 	Ephemeral       bool                  `toml:"ephemeral"`
 	PullPolicy      string                `toml:"pull_policy"`
 	Timeout         string                `toml:"timeout"`
+	Network         []string              `toml:"network"`
 }
 
 // OptionTOML represents an option in TOML format.
@@ -179,6 +180,7 @@ func parsePresetsData(data []byte, source string) (map[string]Preset, error) {
 			Ephemeral:       tomlPreset.Ephemeral,
 			PullPolicy:      tomlPreset.PullPolicy,
 			Timeout:         tomlPreset.Timeout,
+			Network:         tomlPreset.Network,
 		}
 
 		// Convert options

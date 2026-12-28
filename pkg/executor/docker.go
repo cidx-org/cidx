@@ -219,8 +219,26 @@ func (e *DockerExecutor) Run(ctx context.Context, containerConfig *config.Contai
 		return fmt.Errorf("failed to pull image: %w", &kindError{ErrImagePull, err})
 	}
 
+	// A bounded container joins the network of a guard whose rules are already in
+	// force. No guard, no container: nothing falls back on the ordinary network.
+	guardID := ""
+	if containerConfig.Network != nil {
+		guard, err := e.startNetworkGuard(ctx, containerConfig)
+		if err != nil {
+			if ctx.Err() != nil {
+				return e.endedEarly(ctx, containerConfig.Name, timeout)
+			}
+			return fmt.Errorf("%s was not started, its network could not be bounded: %w", containerConfig.Name, &kindError{ErrStart, err})
+		}
+		guardID = guard.id
+		// Deferred calls run last first: the container is stopped, then removed,
+		// then the guard reports and goes.
+		defer e.reportRefusals(containerConfig, guard)
+		defer e.removeBounded(e.containerName(containerConfig))
+	}
+
 	// Get or create container
-	containerID, containerName, err := e.getOrCreateContainer(ctx, containerConfig, volumes, command)
+	containerID, containerName, err := e.getOrCreateContainer(ctx, containerConfig, volumes, command, guardID)
 	if err != nil {
 		return fmt.Errorf("failed to get or create container: %w", &kindError{ErrStart, err})
 	}
@@ -533,8 +551,9 @@ func (e *DockerExecutor) containerName(containerConfig *config.ContainerConfig) 
 	return ContainerName(workspace, containerConfig.Name)
 }
 
-// getOrCreateContainer gets an existing container or creates a new one
-func (e *DockerExecutor) getOrCreateContainer(ctx context.Context, containerConfig *config.ContainerConfig, volumes []string, command string) (string, string, error) {
+// getOrCreateContainer gets an existing container or creates a new one. guardID
+// is the network guard of a bounded run, "" otherwise.
+func (e *DockerExecutor) getOrCreateContainer(ctx context.Context, containerConfig *config.ContainerConfig, volumes []string, command, guardID string) (string, string, error) {
 	containerName := e.containerName(containerConfig)
 
 	existingContainer, err := e.findManagedContainer(ctx, containerName)
@@ -548,6 +567,11 @@ func (e *DockerExecutor) getOrCreateContainer(ctx context.Context, containerConf
 		existingHash := existingContainer.Labels["cidx.config_hash"]
 
 		recreateReason := decideRecreate(existingHash, newHash, os.Getenv(noReuseEnv), containerConfig.Ephemeral)
+		if guardID != "" {
+			// The network it was created in is not this run's guard, whatever
+			// the hash says.
+			recreateReason = "its network is bounded for this run"
+		}
 
 		if recreateReason != "" {
 			e.logger.Infof("  🔄 Recreating container %s — %s", containerName, recreateReason)
@@ -558,7 +582,7 @@ func (e *DockerExecutor) getOrCreateContainer(ctx context.Context, containerConf
 			}
 
 			// Create new container with updated config
-			return e.createContainer(ctx, containerConfig, volumes, command)
+			return e.createContainer(ctx, containerConfig, volumes, command, guardID)
 		}
 
 		e.logger.Debugf("♻ Reusing container %s (preserves cache, config hash %s)", containerName, existingHash)
@@ -567,7 +591,7 @@ func (e *DockerExecutor) getOrCreateContainer(ctx context.Context, containerConf
 
 	// Container doesn't exist, create new one
 	e.logger.Debugf("Creating new container: %s", containerName)
-	return e.createContainer(ctx, containerConfig, volumes, command)
+	return e.createContainer(ctx, containerConfig, volumes, command, guardID)
 }
 
 // findManagedContainer looks up a cidx-managed container by its exact name.
@@ -611,7 +635,10 @@ func findByExactName(containers []container.Summary, name string) *container.Sum
 }
 
 // createContainer creates a Docker container and returns containerID and containerName
-func (e *DockerExecutor) createContainer(ctx context.Context, containerConfig *config.ContainerConfig, volumes []string, command string) (string, string, error) {
+func (e *DockerExecutor) createContainer(ctx context.Context, containerConfig *config.ContainerConfig, volumes []string, command, guardID string) (string, string, error) {
+	if containerConfig.Network != nil && guardID == "" {
+		return "", "", errors.New("a bounded network was asked for and no guard holds it")
+	}
 	if err := ensureBindSources(volumes, containerConfig.Workspace); err != nil {
 		return "", "", err
 	}
@@ -683,6 +710,9 @@ func (e *DockerExecutor) createContainer(ctx context.Context, containerConfig *c
 		// is not refused for lack of a group the host user holds. Same call as
 		// ReuseKey's, so the two cannot disagree.
 		GroupAdd: socketGroups(volumes, e.hostIdentity()),
+	}
+	if guardID != "" {
+		joinGuard(hostConfig, guardID)
 	}
 
 	// Podman rootless: map host UID into container to fix volume permissions
@@ -766,6 +796,9 @@ func (e *DockerExecutor) printDryRun(containerConfig *config.ContainerConfig, vo
 	}
 	if containerConfig.Timeout != "" {
 		fmt.Printf("  Timeout: %s\n", containerConfig.Timeout)
+	}
+	if containerConfig.Network != nil {
+		fmt.Printf("  Network: %s\n", containerConfig.Network)
 	}
 	fmt.Printf("  Volumes:\n")
 	for _, vol := range volumes {
@@ -974,6 +1007,10 @@ func ReuseKey(c *config.ContainerConfig, command string, volumes []string, host 
 	// when there are some, so a container without a socket keeps its key.
 	if groups := socketGroups(volumes, host); len(groups) > 0 {
 		shaped += "\x00groups=" + strings.Join(groups, ",")
+	}
+	// So does a bounded network. Added only when there is one, for the same reason.
+	if c.Network != nil {
+		shaped += "\x00network=" + c.Network.String()
 	}
 	return configHash(c.Image, command, c.Workdir, c.Entrypoint, volumes, presets.ResolveContainerEnv(c.Command, c.Env), shaped)
 }

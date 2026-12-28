@@ -147,6 +147,9 @@ func Load(path string) (*Config, error) {
 		if err := presets.DNSProblem(name, section); err != nil {
 			return nil, fmt.Errorf("%s: %w", path, err)
 		}
+		if err := presets.NetworkProblem(name, section); err != nil {
+			return nil, fmt.Errorf("%s: %w", path, err)
+		}
 	}
 
 	return cfg, nil

@@ -134,6 +134,7 @@ func InitializeScenario(ctx *godog.ScenarioContext) {
 	RegisterContainerReuseSteps(ctx, testCtx)
 	RegisterPresetAliasSteps(ctx, testCtx)
 	RegisterRunEventsSteps(ctx, testCtx)
+	RegisterPublicNetworkSteps(ctx, testCtx)
 
 	// Hooks
 	ctx.Before(func(ctx context.Context, sc *godog.Scenario) (context.Context, error) {
