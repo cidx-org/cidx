@@ -669,7 +669,7 @@ IMAGE_TAG = "latest"
 [presets.gh-release]
 name = "gh-release"
 phase = "release"
-image = "maniator/gh:v2.104.0@sha256:8053380139e5a4620a204340437e8f0cc06afafd80b19030fafd5b1aa6363bb8"
+image = "maniator/gh:v2.106.0@sha256:e1adf49a35b15777dc45171eb65ed00a32dd4bade20cbab0b83744487760a8e4"
 image_entrypoint = ["gh"]
 entrypoint = [""]  # Override image entrypoint (gh) to allow shell commands
 # Smart command: uses prepared release notes if available (versioned filename), otherwise auto-generates
