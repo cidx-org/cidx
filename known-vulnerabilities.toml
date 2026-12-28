@@ -391,28 +391,6 @@
   references = []
 
 [[decisions]]
-  id = "golangci-lint-sqlite-not-reached"
-  repository = "golangci/golangci-lint"
-  model = "inert-package"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "Re-read 2026-11-19 against the scan of golangci/golangci-lint:v2.15.0-alpine, finding by finding; all four are HIGH on sqlite-libs 3.53.4-r0, none is in KEV, EPSS at most 0.016, and neither scanner reports a fixed version (Grype: unknown for CVE-2026-119373, -119374 and -119379, none for CVE-2026-119586; Trivy lists none). CVE-2026-119373 (a heap overflow in FTS5 prefix queries over detail=none tables with negative rowids), CVE-2026-119374 (FTS5 secure-delete over a crafted index) and CVE-2026-119379 (sqlite3changeset_apply on a crafted changeset) each need a program that opens a database file, or applies a changeset, that somebody else supplied. CVE-2026-119586 is in the sqlite3 shell's .recover command, which emits dot-commands planted in a database's schema into a script a person pipes back to the shell: it needs the shell and a typed command. The preset runs golangci-lint over the repository's Go sources and opens no database; the image runs no sqlite3 shell. Grype could not say whether a fix exists, so the review is a month out: at the next one, check the Alpine sqlite package for a release past 3.53.4-r0 and repin instead of renewing. Re-argue if the preset starts opening databases."
-  references = []
-
-[[decisions]]
-  id = "goreleaser-sqlite-and-python-not-reached"
-  repository = "goreleaser/goreleaser"
-  model = "inert-package"
-  capabilities = ["docker-socket", "publishing-credential"]
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "Re-read 2026-11-19 against the scan of goreleaser/goreleaser:v2.20.2, finding by finding; all five are HIGH, none is in KEV, EPSS at most 0.016, and neither scanner reports a fixed version (Grype: unknown for four, none for CVE-2026-119586; Trivy lists none). sqlite-libs 3.53.4-r0: CVE-2026-119373 (a heap overflow in FTS5 prefix queries over detail=none tables with negative rowids), CVE-2026-119374 (FTS5 secure-delete over a crafted index) and CVE-2026-119379 (sqlite3changeset_apply on a crafted changeset) each need a program that opens a database file, or applies a changeset, that somebody else supplied; CVE-2026-119586 is in the sqlite3 shell's .recover command, which needs the shell and a typed command. goreleaser, the buildx plugin and git open no SQLite database, and the image runs no sqlite3 shell. python3 3.14.10-r1, CVE-2026-119170: a regression in how FIPS algorithms are enforced by hashlib, which only affects users running OpenSSL in FIPS mode, and only Python 3.14.10; the image's OpenSSL is not configured for FIPS and no preset here runs python3 at all. Grype could not say whether a fix exists, so the review is a month out: at the next one, check the Alpine sqlite and python3 packages for newer releases and repin instead of renewing. Re-argue if the preset starts opening databases or running python3."
-  references = []
-
-[[decisions]]
   id = "prettier-sqlite-not-reached"
   repository = "jauderho/prettier"
   model = "inert-package"
@@ -476,50 +454,6 @@
   reviewed = "2026-11-19"
   review_by = "2026-12-18"
   reason = "CVE-2026-84784 (HIGH, libcrypto3 and libssl3 3.5.8-r1, EPSS 0.0063, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a peer can flood OpenSSL's QUIC stack with NEW_CONNECTION_ID frames and, withholding ACKs, force it to allocate about 400 MB. It needs a running QUIC connection to a hostile peer. The image's only consumer, test-hot-reload, runs echo: there is no QUIC connection and no process that could hold one. At the next review, check the Alpine openssl package for a release past 3.5.8-r1 and repin instead of renewing. Re-argue if a preset starts a network program in this image."
-  references = []
-
-[[decisions]]
-  id = "commitlint-cve-2026-54873"
-  repository = "commitlint/commitlint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-54873 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.00722, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a remote peer can make OpenSSL's QUIC stack hold packet buffers for as long as it likes, a memory exhaustion in a process that speaks QUIC. The commitlint preset reads the commit messages of the mounted .git between origin/main and HEAD and prints a verdict; it opens no connection, so no QUIC peer can reach it, and commitlint is a lint rule runner, not a network client. The review is a month out because the fix state is unknown: at the next one, check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a commitlint plugin starts talking to the network."
-  references = []
-
-[[decisions]]
-  id = "commitlint-cve-2026-72897"
-  repository = "commitlint/commitlint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-72897 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.00388, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a heap out-of-bounds read, and sometimes a fixed-value write, in a TLS server that calls SSL_set_SSL_CTX() mid-handshake to a context aware of more provider signature algorithms; the advisory rates it Low and notes it is not the default. The flaw is server-side and needs an SNI callback swapping contexts. The commitlint preset lints local commit messages and listens on nothing, so no ClientHello ever arrives. At the next review, check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a preset starts a TLS server in this image."
-  references = []
-
-[[decisions]]
-  id = "commitlint-cve-2026-84782"
-  repository = "commitlint/commitlint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-84782 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.00906, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): DTLS retransmission reads past the message buffer when a handshake write is suspended, which can leak heap memory to the peer or crash the process. It needs a DTLS handshake with a datagram peer, and commitlint, a Node program that lints commit messages from the mounted checkout, speaks neither DTLS nor UDP and opens no connection of any kind. The EPSS is the highest of the four OpenSSL advisories on this image, so the review is a month out and a repin candidate: check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a preset starts a DTLS or UDP program in this image."
-  references = []
-
-[[decisions]]
-  id = "commitlint-cve-2026-84784"
-  repository = "commitlint/commitlint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-84784 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.0063, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a peer flooding OpenSSL's QUIC stack with NEW_CONNECTION_ID frames, and withholding ACKs, can make it allocate about 400 MB. It needs an established QUIC connection to a hostile peer. The commitlint preset has none: it reads the local git history, prints the verdict and exits, without opening a socket. At the next review, check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a preset starts a network program in this image."
   references = []
 
 [[decisions]]
@@ -608,50 +542,6 @@
   reviewed = "2026-11-19"
   review_by = "2026-12-18"
   reason = "CVE-2026-84784 (HIGH, libcrypto3 and libssl3 3.5.7-r0, EPSS 0.0063, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a peer can flood OpenSSL's QUIC stack with NEW_CONNECTION_ID frames and, withholding ACKs, force about 400 MB of allocation. The declared use of the probatum preset is HTTP checks against services it boots itself, with the workspace as its only mount and no credential; that is a local peer the repository wrote, not a hostile QUIC one. Not established from the description: whether the probatum binary links libssl3 and whether it can speak HTTP/3. The review is a month out for that reason: check the Alpine openssl package for a release past 3.5.7-r0 and repin instead of renewing, and read the binary's linkage; if it speaks QUIC to a third party, this acceptance falls."
-  references = []
-
-[[decisions]]
-  id = "golangci-lint-cve-2026-54873"
-  repository = "golangci/golangci-lint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-54873 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.00722, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a remote peer can make OpenSSL's QUIC stack hold packet buffers for as long as it likes. golangci-lint is a Go program: it type-checks the repository's sources with Go's own crypto and net stack and does not load libssl3. The only OpenSSL client in the image is git or curl, which Go may shell out to when a module has to be fetched, and that is HTTP over TLS on TCP, not QUIC. The review is a month out because the fix state is unknown: at the next one, check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a preset starts speaking QUIC or HTTP/3 in this image."
-  references = []
-
-[[decisions]]
-  id = "golangci-lint-cve-2026-72897"
-  repository = "golangci/golangci-lint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-72897 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.00388, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a TLS server calling SSL_set_SSL_CTX() mid-handshake to a context aware of more provider signature algorithms reads and may write past an internal array; the advisory rates it Low and not default. The flaw is server-side. golangci-lint run lints the repository's sources and listens on nothing; whatever OpenSSL code git or curl might run in this image is a TLS client, which never swaps a server context. At the next review, check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a preset starts a TLS server in this image."
-  references = []
-
-[[decisions]]
-  id = "golangci-lint-cve-2026-84782"
-  repository = "golangci/golangci-lint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-84782 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.00906, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): DTLS retransmission reads past the message buffer when a handshake write is suspended, which can leak heap memory to the peer or crash the process. It needs a DTLS handshake with a datagram peer. golangci-lint run opens no UDP socket, and the TLS the image can speak through git or curl is a stream client; neither does DTLS. This carries the highest EPSS of the four OpenSSL advisories here, so the review is a month out and a repin candidate: check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a preset starts a DTLS or UDP program in this image."
-  references = []
-
-[[decisions]]
-  id = "golangci-lint-cve-2026-84784"
-  repository = "golangci/golangci-lint"
-  model = "tool-features-unused"
-  capabilities = []
-  treatment = "accepted-risk"
-  reviewed = "2026-11-19"
-  review_by = "2026-12-18"
-  reason = "CVE-2026-84784 (HIGH, libcrypto3 and libssl3 3.5.8-r0, EPSS 0.0063, not in KEV; Grype's fix state is unknown, Trivy lists nothing; audit run 44620523008): a peer flooding OpenSSL's QUIC stack with NEW_CONNECTION_ID frames, and withholding ACKs, can force about 400 MB of allocation. It needs a QUIC connection to a hostile peer. golangci-lint run reads Go sources from the mounted workspace and makes no connection of its own; a module fetch through git or curl is HTTP over TLS on TCP. At the next review, check the Alpine openssl package for a release past 3.5.8-r0 and repin instead of renewing. Re-argue if a preset starts speaking QUIC in this image."
   references = []
 
 [[vulnerabilities]]
@@ -1861,42 +1751,6 @@
   decision = "golangci-lint-binutils-not-reached"
 
 [[vulnerabilities]]
-  cve = "CVE-2026-119373"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-sqlite-not-reached"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-119374"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-sqlite-not-reached"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-119379"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-sqlite-not-reached"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-119586"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-sqlite-not-reached"
-
-[[vulnerabilities]]
   cve = "CVE-2026-3441"
   repository = "golangci/golangci-lint"
   first_seen = "golangci/golangci-lint:v2.12.2-alpine"
@@ -1942,51 +1796,6 @@
   decision = "goreleaser-static-binaries-and-client-plugin"
 
 [[vulnerabilities]]
-  cve = "CVE-2026-119170"
-  repository = "goreleaser/goreleaser"
-  first_seen = "goreleaser/goreleaser:v2.20.2"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "goreleaser-sqlite-and-python-not-reached"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-119373"
-  repository = "goreleaser/goreleaser"
-  first_seen = "goreleaser/goreleaser:v2.20.2"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "goreleaser-sqlite-and-python-not-reached"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-119374"
-  repository = "goreleaser/goreleaser"
-  first_seen = "goreleaser/goreleaser:v2.20.2"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "goreleaser-sqlite-and-python-not-reached"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-119379"
-  repository = "goreleaser/goreleaser"
-  first_seen = "goreleaser/goreleaser:v2.20.2"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "goreleaser-sqlite-and-python-not-reached"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-119586"
-  repository = "goreleaser/goreleaser"
-  first_seen = "goreleaser/goreleaser:v2.20.2"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "goreleaser-sqlite-and-python-not-reached"
-
-[[vulnerabilities]]
   cve = "CVE-2026-54873"
   repository = "dhi.io/alpine-base"
   first_seen = "dhi.io/alpine-base:3.24"
@@ -2021,42 +1830,6 @@
   added = "2026-11-19"
   references = []
   decision = "alpine-base-cve-2026-84784"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-54873"
-  repository = "commitlint/commitlint"
-  first_seen = "commitlint/commitlint:21.2.3"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "commitlint-cve-2026-54873"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-72897"
-  repository = "commitlint/commitlint"
-  first_seen = "commitlint/commitlint:21.2.3"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "commitlint-cve-2026-72897"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-84782"
-  repository = "commitlint/commitlint"
-  first_seen = "commitlint/commitlint:21.2.3"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "commitlint-cve-2026-84782"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-84784"
-  repository = "commitlint/commitlint"
-  first_seen = "commitlint/commitlint:21.2.3"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "commitlint-cve-2026-84784"
 
 [[vulnerabilities]]
   cve = "CVE-2026-54873"
@@ -2131,42 +1904,6 @@
   decision = "probatum-cve-2026-84784"
 
 [[vulnerabilities]]
-  cve = "CVE-2026-54873"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-cve-2026-54873"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-72897"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-cve-2026-72897"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-84782"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-cve-2026-84782"
-
-[[vulnerabilities]]
-  cve = "CVE-2026-84784"
-  repository = "golangci/golangci-lint"
-  first_seen = "golangci/golangci-lint:v2.15.0-alpine"
-  severity = "HIGH"
-  added = "2026-11-19"
-  references = []
-  decision = "golangci-lint-cve-2026-84784"
-
-[[vulnerabilities]]
   cve = "CVE-2026-3441"
   repository = "goreleaser/goreleaser"
   first_seen = "goreleaser/goreleaser:v2.17.0"
@@ -2208,15 +1945,6 @@
   first_seen = "goreleaser/goreleaser:v2.17.0"
   severity = "HIGH"
   added = "2026-08-20"
-  references = []
-  decision = "goreleaser-static-binaries-and-client-plugin"
-
-[[vulnerabilities]]
-  cve = "GO-2026-4887"
-  repository = "goreleaser/goreleaser"
-  first_seen = "goreleaser/goreleaser:v2.17.0"
-  severity = "HIGH"
-  added = "2026-09-30"
   references = []
   decision = "goreleaser-static-binaries-and-client-plugin"
 

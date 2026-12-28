@@ -2,7 +2,7 @@
 
 ### Fix
 
-- **security**: five catalogue images that carried exploited flaws are replaced: CVE-2026-123158 (openssh), CVE-2026-111497 and GO-2026-6888 (brotli). `commitlint` moves to 21.3.0, `gosec` to 2.31.0, `golangci-lint` to v2.16.0-alpine and `goreleaser` to v2.20.7. `gitleaks` stays at 8.30.1 but runs the hardened image `dhi.io/gitleaks:8.30.1`, because upstream does not rebuild its own; pulling it requires `docker login dhi.io`, like the other hardened images. Commands and options are unchanged. The five `fix-unreleased` decisions waiting for these images, and every decision on `zricethezav/gitleaks`, are removed; none is renewed and none is added
+- **security**: five catalogue images that carried exploited flaws are replaced: CVE-2026-123158 (openssh), CVE-2026-111497 and GO-2026-6888 (brotli). `commitlint` moves to 21.3.0, `gosec` to 2.31.0, `golangci-lint` to v2.16.0-alpine and `goreleaser` to v2.20.7. `gitleaks` stays at 8.30.1 but runs the hardened image `dhi.io/gitleaks:8.30.1`, because upstream does not rebuild its own; pulling it requires `docker login dhi.io`, like the other hardened images. Commands and options are unchanged. The five `fix-unreleased` decisions waiting for these images, and every decision on `zricethezav/gitleaks`, are removed. The other decisions on these images are read against their new scan: ten more are removed (four on `commitlint`, five on `golangci-lint`, one on `goreleaser`), and GO-2026-4887 leaves `goreleaser-static-binaries-and-client-plugin`. On `golangci-lint`, CVE-2026-119586 (sqlite-libs) is still carried but has a fix, so it is reported instead of accepted. None is renewed and none is added
 
 ## v3.16.0 (2026-12-28)
 

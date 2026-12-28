@@ -14,11 +14,10 @@ const maxUnknownFixDays = 30
 // auditFindings are the findings audit run 44620523008 still counted as past
 // their window: no fix in either scanner, no acceptance. Each is judged on its
 // own, per CVE and per image. There were 29; the nine on zricethezav/gitleaks
-// left with the image, which the catalogue no longer runs.
+// left with the image, which the catalogue no longer runs, and the four on
+// commitlint and the four on golangci-lint with the repin to images that no
+// longer carry the flaws.
 var auditFindings = map[string][]string{
-	"commitlint/commitlint": {
-		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
-	},
 	"dhi.io/alpine-base": {
 		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
 	},
@@ -26,9 +25,6 @@ var auditFindings = map[string][]string{
 		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
 	},
 	"ghcr.io/probatum-org/probatum": {
-		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
-	},
-	"golangci/golangci-lint": {
 		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
 	},
 }
@@ -102,7 +98,7 @@ func TestEveryAuditFindingHasADecisionOfItsOwn(t *testing.T) {
 			}
 		}
 	}
-	if total != 20 {
-		t.Fatalf("the batch lists %d findings, want the 20 still on images the catalogue runs", total)
+	if total != 12 {
+		t.Fatalf("the batch lists %d findings, want the 12 still on images the catalogue runs", total)
 	}
 }

@@ -21,7 +21,7 @@ Feature: Catalogue Image Pinning
 
     Scenario: The version stays readable next to the digest
       When I resolve the preset "gitleaks" without overrides
-      Then the resolved image tag should be "v8.30.1"
+      Then the resolved image tag should be "8.30.1"
       And the resolved image should be pinned by digest
 
   Rule: One image means one digest, whichever preset asks for it
