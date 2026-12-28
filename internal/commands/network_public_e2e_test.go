@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"syscall"
@@ -33,7 +34,7 @@ type networkProbe struct {
 	docker *client.Client
 	cidx   string // the static binary
 	dir    string // the project
-	server string // private address of the server, listening on 8080 and 8081
+	server string // private address of the server: TCP 8080 and 8081, and UDP 53, which answers after two seconds
 }
 
 func TestNetworkPublicOnARealEngine(t *testing.T) {
@@ -85,6 +86,35 @@ func TestNetworkPublicOnARealEngine(t *testing.T) {
 		out, err := p.run(t, "--network", "public", "--allow-destination", private, "probe")
 		if err != nil || !strings.Contains(out, "REACHED-"+private) || !strings.Contains(out, "REFUSED-"+p.server+":8081") {
 			t.Fatalf("only %s was opened (%v):\n%s", private, err, out)
+		}
+	})
+
+	t.Run("a DNS answer that comes too late is not listed", func(t *testing.T) {
+		// The question is abandoned after one second, the answer comes after two.
+		p.project(t, "", "timeout 1 nslookup -type=a late.test "+p.server+"; sleep 3; grep Udp: /proc/net/snmp")
+		out, err := p.run(t, "--network", "public", "--allow-destination", p.server+":53", "probe")
+		if err != nil {
+			t.Fatalf("the probe must pass: %v\n%s", err, out)
+		}
+		// NoPorts, the second counter: without it the kernel had nothing to answer
+		// and the test would prove nothing.
+		noPorts := regexp.MustCompile(`Udp: \d+ (\d+) `).FindStringSubmatch(out)
+		if noPorts == nil || noPorts[1] == "0" {
+			t.Fatalf("no answer reached a closed socket:\n%s", out)
+		}
+		if strings.Contains(out, "was refused") {
+			t.Errorf("the kernel's own ICMP error is listed as a refused destination:\n%s", out)
+		}
+	})
+
+	t.Run("a ping to a private address is refused and listed", func(t *testing.T) {
+		p.project(t, "", "ping -c 1 -W 1 "+p.server+" && echo PINGED; true")
+		out, err := p.run(t, "--network", "public", "probe")
+		if strings.Contains(out, "are you root") {
+			t.Skip("this engine lets no container ping without NET_RAW")
+		}
+		if err != nil || strings.Contains(out, "PINGED") || !strings.Contains(out, p.server+" (icmp)") {
+			t.Errorf("the ping must be refused and listed (%v):\n%s", err, out)
 		}
 	})
 
@@ -212,7 +242,7 @@ func newNetworkProbe(t *testing.T) *networkProbe {
 
 	server, err := docker.ContainerCreate(ctx, &container.Config{
 		Image: probeImage,
-		Cmd:   []string{"sh", "-c", "mkdir -p /www && httpd -p 8080 -h /www && httpd -f -p 8081 -h /www"},
+		Cmd:   []string{"sh", "-c", `mkdir -p /www && httpd -p 8080 -h /www && { udpsvd -E 0.0.0.0 53 sh -c "sleep 2; echo late" & httpd -f -p 8081 -h /www; }`},
 	}, nil, nil, nil, "")
 	if err != nil {
 		t.Fatalf("creating the private server: %v", err)

@@ -68,11 +68,13 @@ type family struct {
 	key    nftables.SetDatatype
 	offset uint32 // of the destination address in the network header
 	size   uint32
+	icmp   byte   // protocol number of its ICMP
+	errors []byte // the ICMP types that report an error
 }
 
 var (
-	ipv4 = family{unix.NFPROTO_IPV4, "refused4", nftables.TypeIPAddr, 16, 4}
-	ipv6 = family{unix.NFPROTO_IPV6, "refused6", nftables.TypeIP6Addr, 24, 16}
+	ipv4 = family{unix.NFPROTO_IPV4, "refused4", nftables.TypeIPAddr, 16, 4, unix.IPPROTO_ICMP, []byte{3, 11, 12}}
+	ipv6 = family{unix.NFPROTO_IPV6, "refused6", nftables.TypeIP6Addr, 24, 16, unix.IPPROTO_ICMPV6, []byte{1, 2, 3, 4}}
 )
 
 // The 32-bit registers a recorded destination is assembled in.
@@ -193,6 +195,10 @@ func isProtocol(op expr.CmpOp, proto byte) []expr.Any {
 // Recording and rejecting are separate rules on purpose: a full set stops the
 // recording, never the refusal. Rejecting rather than dropping gives the program
 // an immediate error instead of a connection that hangs.
+//
+// ICMP errors are rejected before the recording: the kernel sends them by itself,
+// e.g. to a DNS server whose answer came after the program closed its socket, and
+// a program without NET_RAW cannot. Nobody asked for that destination.
 func refuse(f family, set *nftables.Set) [][]expr.Any {
 	words := f.size / 4
 	record := func(port expr.Any) []expr.Any {
@@ -204,8 +210,15 @@ func refuse(f family, set *nftables.Set) [][]expr.Any {
 		}
 	}
 	portRegister := reg32 + words + 1
+	reject := &expr.Reject{Type: unix.NFT_REJECT_ICMPX_UNREACH, Code: unix.NFT_REJECT_ICMPX_ADMIN_PROHIBITED}
 
 	var rules [][]expr.Any
+	for _, icmpType := range f.errors {
+		rules = append(rules, append(isProtocol(expr.CmpOpEq, f.icmp),
+			&expr.Payload{DestRegister: 1, Base: expr.PayloadBaseTransportHeader, Offset: 0, Len: 1},
+			&expr.Cmp{Op: expr.CmpOpEq, Register: 1, Data: []byte{icmpType}},
+			reject))
+	}
 	for _, proto := range []byte{unix.IPPROTO_TCP, unix.IPPROTO_UDP} {
 		rules = append(rules, append(isProtocol(expr.CmpOpEq, proto),
 			record(&expr.Payload{DestRegister: portRegister, Base: expr.PayloadBaseTransportHeader, Offset: 2, Len: 2})...))
@@ -213,9 +226,7 @@ func refuse(f family, set *nftables.Set) [][]expr.Any {
 	other := append(isProtocol(expr.CmpOpNeq, unix.IPPROTO_TCP), isProtocol(expr.CmpOpNeq, unix.IPPROTO_UDP)...)
 	rules = append(rules, append(other, record(&expr.Immediate{Register: portRegister, Data: make([]byte, 4)})...))
 
-	return append(rules, []expr.Any{
-		&expr.Reject{Type: unix.NFT_REJECT_ICMPX_UNREACH, Code: unix.NFT_REJECT_ICMPX_ADMIN_PROHIBITED},
-	})
+	return append(rules, []expr.Any{reject})
 }
 
 // probe is a documentation address (RFC 5737): nobody answers there, and the

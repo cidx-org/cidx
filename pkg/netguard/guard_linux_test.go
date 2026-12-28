@@ -1,11 +1,91 @@
 package netguard
 
 import (
+	"bytes"
 	"net/netip"
+	"slices"
 	"testing"
 
+	"github.com/google/nftables"
 	"github.com/google/nftables/expr"
+	"golang.org/x/sys/unix"
 )
+
+// refusedPacket walks a packet through the refused chain the way the kernel does
+// and returns the port recorded with it, nil when it is not recorded. A packet
+// that is not rejected, or meets anything but these expressions, fails the test.
+func refusedPacket(t *testing.T, f family, proto byte, transport []byte) []byte {
+	t.Helper()
+	var recorded []byte
+rules:
+	for _, exprs := range refuse(f, &nftables.Set{Name: f.chain}) {
+		var loaded []byte
+		for _, e := range exprs {
+			switch e := e.(type) {
+			case *expr.Meta:
+				loaded = []byte{proto}
+			case *expr.Payload:
+				if e.Base == expr.PayloadBaseTransportHeader {
+					loaded = transport[e.Offset : e.Offset+e.Len]
+				}
+			case *expr.Immediate:
+				loaded = e.Data
+			case *expr.Cmp:
+				if bytes.Equal(loaded, e.Data) != (e.Op == expr.CmpOpEq) {
+					continue rules
+				}
+			case *expr.Dynset:
+				recorded = loaded // the port is loaded last
+			case *expr.Reject:
+				return recorded
+			default:
+				t.Fatalf("unexpected %T in the refused chain", e)
+			}
+		}
+	}
+	t.Fatalf("protocol %d, header %v: not rejected", proto, transport)
+	return nil
+}
+
+// The kernel answers a late DNS reply with an ICMP error: refused like any other
+// packet, but not a destination the program asked for.
+func TestOnlyICMPErrorsAreRefusedWithoutBeingRecorded(t *testing.T) {
+	for _, c := range []struct {
+		f      family
+		proto  byte
+		errors []byte
+	}{
+		{ipv4, unix.IPPROTO_ICMP, []byte{3, 11, 12}},
+		{ipv6, unix.IPPROTO_ICMPV6, []byte{1, 2, 3, 4}},
+	} {
+		for icmpType := range 256 {
+			recorded := refusedPacket(t, c.f, c.proto, []byte{byte(icmpType), 0, 0, 0}) != nil
+			if want := !slices.Contains(c.errors, byte(icmpType)); recorded != want {
+				t.Errorf("%s: ICMP type %d recorded = %v, want %v", c.f.chain, icmpType, recorded, want)
+			}
+		}
+	}
+}
+
+func TestEchoRequestsAreRefusedAndRecorded(t *testing.T) {
+	if refusedPacket(t, ipv4, unix.IPPROTO_ICMP, []byte{8, 0, 0, 0}) == nil {
+		t.Error("an IPv4 ping must be recorded")
+	}
+	if refusedPacket(t, ipv6, unix.IPPROTO_ICMPV6, []byte{128, 0, 0, 0}) == nil {
+		t.Error("an IPv6 ping must be recorded")
+	}
+}
+
+// The source port starts with the byte of an ICMP error type on purpose.
+func TestTCPAndUDPAreRefusedAndRecordedWithTheirPort(t *testing.T) {
+	for _, f := range []family{ipv4, ipv6} {
+		for _, proto := range []byte{unix.IPPROTO_TCP, unix.IPPROTO_UDP} {
+			if got := refusedPacket(t, f, proto, []byte{3, 0, 0x1f, 0x90}); !bytes.Equal(got, []byte{0x1f, 0x90}) {
+				t.Errorf("%s: protocol %d recorded port %v, want 8080", f.chain, proto, got)
+			}
+		}
+	}
+}
 
 // Every rule of the list reaches the kernel with the verdict it carries, twice
 // when it names a port (TCP and UDP).

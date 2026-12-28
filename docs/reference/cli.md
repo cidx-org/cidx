@@ -80,7 +80,9 @@ cidx run --network public --allow-destination 192.168.1.10:8006 deploy
   it, nothing starts and the message names the container.
 - **Reported**: what a container was refused is listed when it ends, and in
   `refused_destinations` of its [finished event](events.md). The list stops at
-  1000 entries and gives the total.
+  1000 entries and gives the total. ICMP errors the kernel sends by itself, e.g.
+  when a DNS answer comes after the program stopped waiting, are refused too but
+  not listed.
 
 How it works: for each container cidx first starts a guard, from the same image,
 holding a copy of the cidx binary and the `NET_ADMIN` right alone. The guard

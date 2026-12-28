@@ -1,3 +1,9 @@
+## v3.16.2 (2026-12-28)
+
+### Fix
+
+- **run**: under `--network public`, a DNS answer that arrives after the program closed its socket no longer lists the DNS server as a refused destination. The kernel answers it with an ICMP error, which nobody asked for: ICMP errors (IPv4 types 3, 11 and 12, IPv6 types 1 to 4) are still refused, but no longer recorded. Nothing more is opened; a refused ping, TCP or UDP destination is listed as before
+
 ## v3.16.1 (2026-12-28)
 
 ### Fix
