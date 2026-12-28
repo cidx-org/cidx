@@ -46,7 +46,7 @@
 [presets.prettier]
 name = "prettier"
 phase = "code"
-image = "jauderho/prettier:3.10.1@sha256:79cc94336bbf01def792e7f07905a438d208c2553e3b5184b9bbbb93b92899ca"
+image = "jauderho/prettier:3.10.2@sha256:fe149d523a107006058be4587e3cf263af47d816730023f6ae5beb43db8bd11d"
 image_entrypoint = ["prettier"]
 command = "--check ."
 workdir = "/work"
