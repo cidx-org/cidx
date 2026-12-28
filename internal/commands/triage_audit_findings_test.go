@@ -11,9 +11,10 @@ import (
 // scanners could not name may stand: the next review looks for a fix and repins.
 const maxUnknownFixDays = 30
 
-// auditFindings are the 29 findings audit run 44620523008 still counted as past
+// auditFindings are the findings audit run 44620523008 still counted as past
 // their window: no fix in either scanner, no acceptance. Each is judged on its
-// own, per CVE and per image.
+// own, per CVE and per image. There were 29; the nine on zricethezav/gitleaks
+// left with the image, which the catalogue no longer runs.
 var auditFindings = map[string][]string{
 	"commitlint/commitlint": {
 		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
@@ -30,13 +31,9 @@ var auditFindings = map[string][]string{
 	"golangci/golangci-lint": {
 		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
 	},
-	"zricethezav/gitleaks": {
-		"CVE-2026-54873", "CVE-2026-72897", "CVE-2026-84782", "CVE-2026-84784",
-		"CVE-2026-107496", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "CVE-2026-111497",
-	},
 }
 
-// TestEveryAuditFindingHasADecisionOfItsOwn: the 29 findings are accepted one by
+// TestEveryAuditFindingHasADecisionOfItsOwn: the findings are accepted one by
 // one — one member, one decision, one reason that names the CVE — never under a
 // shared reason that renews them in bulk, and each stands for a month at most.
 func TestEveryAuditFindingHasADecisionOfItsOwn(t *testing.T) {
@@ -105,7 +102,7 @@ func TestEveryAuditFindingHasADecisionOfItsOwn(t *testing.T) {
 			}
 		}
 	}
-	if total != 29 {
-		t.Fatalf("the batch lists %d findings, the audit counted 29", total)
+	if total != 20 {
+		t.Fatalf("the batch lists %d findings, want the 20 still on images the catalogue runs", total)
 	}
 }

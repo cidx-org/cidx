@@ -105,15 +105,18 @@ command_flag = "--exit-code"
 
 # Gitleaks: Scan git history for secrets and credentials
 # Detects: API keys, passwords, tokens in git history
-# Kept on Docker Hub deliberately: ghcr.io/gitleaks/gitleaks:v8.30.1 is the
-# byte-identical mirror (same index digest), and upstream publishes no slim or
-# distroless variant. Its findings come from the alpine:3.22 pinned in the
-# project's own Dockerfile, which only a new upstream release can move (#238).
+# 🛡️ DHI: Docker Hardened Image, and no longer upstream's zricethezav/gitleaks.
+# 8.30.1 is still upstream's newest release and its image is never rebuilt: it
+# keeps the openssh of CVE-2026-123158 (exploited, CISA KEV) and the brotli of
+# GO-2026-6888, both fixed elsewhere, with nothing to repin to. The hardened
+# image ships the same gitleaks 8.30.1, and the git it needs, on packages that
+# are kept up to date. Command and options are unchanged.
 [presets.gitleaks]
 name = "gitleaks"
 phase = "security"
-image = "zricethezav/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f"
+image = "dhi.io/gitleaks:8.30.1@sha256:c3a001d7a78ce8332edd3ee55e1e1084e41ececf665fb083265be959495e6351"
 image_entrypoint = ["gitleaks"]
+hardened = true
 command = "git ."
 workdir = "/work"
 volumes = ["${WORKSPACE}:/work"]
@@ -133,7 +136,7 @@ config_files = [".gitleaks.toml"]
 [presets.commitlint]
 name = "commitlint"
 phase = "code"
-image = "commitlint/commitlint:21.2.3@sha256:33f225c84111a38ebac0c81fa21c488a79709b8a8e04056dfaaf4f80ef20be25"
+image = "commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a"
 image_entrypoint = ["commitlint"]
 command = "--default-config --from ${FROM} --to ${TO}"
 workdir = "/work"
@@ -348,7 +351,7 @@ volumes = ["${WORKSPACE}:/work"]
 [presets.gosec]
 name = "gosec"
 phase = "security"
-image = "ghcr.io/securego/gosec:2.30.0@sha256:7bcf1edbab3e80d8006a28d53e7031a9c9775be8eec30679e4adc1f51d272121"
+image = "ghcr.io/securego/gosec:2.31.0@sha256:14a4b22f6c669e131048604e336c0da7340da9af797acf8918e4a54fb7857305"
 image_entrypoint = ["/bin/entrypoint.sh"]
 command = "./..."
 workdir = "/work"
@@ -435,7 +438,7 @@ GOTOOLCHAIN = "auto"
 [presets.golangci-lint]
 name = "golangci-lint"
 phase = "code"
-image = "golangci/golangci-lint:v2.15.0-alpine@sha256:2ba875b990f1d8501ad4ec19be1ea0701e316ec3a4b764f7b129f62f01318bbf"
+image = "golangci/golangci-lint:v2.16.0-alpine@sha256:6f57a3cf4ec1cfcfc6d7f17eaf42b139372d760baa4b4ef11323d72d0be28ad5"
 image_entrypoint = []
 command = "golangci-lint run --timeout 5m"
 workdir = "/work"
@@ -704,7 +707,7 @@ command_flag = "--notes-file"
 [presets.goreleaser]
 name = "goreleaser"
 phase = "release"
-image = "goreleaser/goreleaser:v2.20.2@sha256:5d30bb36091b1a6d275ef450be05ee9c0d8c8b22955efe53dfe0974dd583cdc2"
+image = "goreleaser/goreleaser:v2.20.7@sha256:c489b310547c51db587a9dee3650d5129b5a63ba10c11d61b96ec30e7d1b96e6"
 image_entrypoint = ["/sbin/tini", "--", "/entrypoint.sh"]
 command = "release --clean"
 workdir = "/work"

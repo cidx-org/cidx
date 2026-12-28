@@ -76,12 +76,10 @@ func TestFixUnreleasedDecisionsNameTheirAdvisories(t *testing.T) {
 // whose fix exists but whose tool has no image shipping it yet may be waived for
 // a short, dated, named period — and only that. The general rule (a fix upstream
 // never belongs in the file) is untouched; this is the one place it bends, and
-// each condition below is what keeps the bend from widening.
+// each condition below is what keeps the bend from widening. A file with no such
+// decision is the normal state: every fix has an image to repin to.
 func TestFixUnreleasedIsANarrowException(t *testing.T) {
 	file, decisions := fixUnreleasedDecisions(t)
-	if len(decisions) == 0 {
-		t.Fatal("no fix-unreleased decision on file: the images that carry a fix with no release to repin to have no recorded exception")
-	}
 
 	images, err := catalogueImages()
 	if err != nil {

@@ -23,8 +23,8 @@ is a reviewed **manual repin** ([image lifecycle](../core-concepts/image-lifecyc
 | --- | --- | --- | --- | --- | --- | --- |
 | `bandit` | security | `dhi.io/python:3.13.14-alpine-dev` | yes |  | manual repin | — |
 | `cargo-audit` | security | `buildpack-deps:trixie-curl` |  |  | automatic | — |
-| `gitleaks` | security | `zricethezav/gitleaks:v8.30.1` |  |  | automatic | — |
-| `gosec` | security | `ghcr.io/securego/gosec:2.30.0` |  |  | manual repin | — |
+| `gitleaks` | security | `dhi.io/gitleaks:8.30.1` | yes |  | manual repin | — |
+| `gosec` | security | `ghcr.io/securego/gosec:2.31.0` |  |  | manual repin | — |
 | `govulncheck` | security | `dhi.io/golang:1.26.11-alpine-dev` | yes |  | manual repin | — |
 | `pip-audit` | security | `dhi.io/python:3.13.14-alpine-dev` | yes |  | manual repin | — |
 | `trivy` | security | `dhi.io/trivy:0.74` | yes |  | manual repin | — |
@@ -33,10 +33,10 @@ is a reviewed **manual repin** ([image lifecycle](../core-concepts/image-lifecyc
 | `black` | code | `pyfound/black:26.5.1` |  |  | automatic | — |
 | `clippy` | code | `rust:1.100.1-slim` |  |  | automatic | — |
 | `commitizen` | code | `commitizen/commitizen:4.19.3` |  |  | automatic | — |
-| `commitlint` | code | `commitlint/commitlint:21.2.3` |  |  | automatic | — |
+| `commitlint` | code | `commitlint/commitlint:21.3.0` |  |  | automatic | — |
 | `go-mod-tidy` | code | `dhi.io/golang:1.26.11-alpine-dev` | yes |  | manual repin | — |
 | `gofmt` | code | `dhi.io/golang:1.26.11-alpine-dev` | yes |  | manual repin | — |
-| `golangci-lint` | code | `golangci/golangci-lint:v2.15.0-alpine` |  |  | automatic | — |
+| `golangci-lint` | code | `golangci/golangci-lint:v2.16.0-alpine` |  |  | automatic | — |
 | `mypy` | code | `dhi.io/python:3.13.14-alpine-dev` | yes |  | manual repin | — |
 | `prettier` | code | `jauderho/prettier:3.10.1` |  |  | automatic | — |
 | `ruff` | code | `ghcr.io/astral-sh/ruff:0.8.2` |  |  | manual repin | — |
@@ -60,7 +60,7 @@ is a reviewed **manual repin** ([image lifecycle](../core-concepts/image-lifecyc
 | `ansible-galaxy-publish` | release | `ghcr.io/ansible/community-ansible-dev-tools:v26.11.0` |  | publishing-credential | manual repin | — |
 | `cargo-publish` | release | `rust:1.100.1-slim` |  | publishing-credential | automatic | — |
 | `gh-release` | release | `maniator/gh:v2.104.0` |  | publishing-credential | automatic | — |
-| `goreleaser` | release | `goreleaser/goreleaser:v2.20.2` |  | docker-socket, publishing-credential | automatic | — |
+| `goreleaser` | release | `goreleaser/goreleaser:v2.20.7` |  | docker-socket, publishing-credential | automatic | — |
 | `twine` | release | `dhi.io/python:3.13.14-alpine-dev` | yes | publishing-credential | manual repin | — |
 
 Digests are elided above for readability; the pins themselves live in

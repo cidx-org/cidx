@@ -66,7 +66,7 @@ The version does not move, so rule 2 has nothing to hold: 1.97.0 is the release 
 
 `ruff` is the case the rule exists to catch in both directions: the publisher's default is a scratch image, and reaching for `-alpine` out of habit would have _added_ 21 findings. Measure, then choose.
 
-The remaining images publish no smaller variant at their pinned version (`commitizen`, `commitlint`, `gitleaks`, `black`, `goreleaser`, `gh`, `gosec`, `shellcheck`, `probatum`, the Ansible dev-tools image), or are Docker Hardened Images that are already the minimal build (`dhi.io/*`). `dhi.io/golang:1.23-alpine3.21-dev` carried 340 HIGH / 23 CRITICAL, the catalogue's second-worst, and no smaller variant would have helped: it was the frozen variant line of [the section below](image-lifecycle.md#a-variant-line-that-froze), and getting out of it took a base-version decision, not a variant choice.
+The remaining images publish no smaller variant at their pinned version (`commitizen`, `commitlint`, `black`, `goreleaser`, `gh`, `gosec`, `shellcheck`, `probatum`, the Ansible dev-tools image), or are Docker Hardened Images that are already the minimal build (`dhi.io/*`). `dhi.io/golang:1.23-alpine3.21-dev` carried 340 HIGH / 23 CRITICAL, the catalogue's second-worst, and no smaller variant would have helped: it was the frozen variant line of [the section below](image-lifecycle.md#a-variant-line-that-froze), and getting out of it took a base-version decision, not a variant choice.
 
 ## When no variant is the answer: `cargo-audit`
 
