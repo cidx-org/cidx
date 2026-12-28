@@ -28,17 +28,20 @@ reports the ones no catalogue image carries any more.
 
 ## What the images carry
 
-The catalogue carries **1128** HIGH/CRITICAL findings, counted per image — the
+Scanner results were available for 2 of the 21 images; the rest are marked
+`not scanned` below and count towards nothing.
+
+The catalogue carries **15** HIGH/CRITICAL findings, counted per image — the
 same CVE on five images is five repins. They split into four populations:
 
 | Population | Count | What it means |
 | ---------- | ----- | ------------- |
-| Go stdlib in a CLI binary | 104 | Exempt by class: it goes away when the publisher recompiles, and `net/http` is unreachable in a tool that opens no listener. |
-| Kernel headers | 119 | Exempt by class: the kernel is the host's, not the container's. The scanner flags the headers package for its version string. |
-| Fixed upstream | 615 | A fix exists. This is the images' age, not a decision — an exception must never be written for one. |
-| **Needing triage** | **290** | No fix at any version, and not exempt. The only population an exception is the right instrument for. |
+| Go stdlib in a CLI binary | 7 | Exempt by class: it goes away when the publisher recompiles, and `net/http` is unreachable in a tool that opens no listener. |
+| Kernel headers | 0 | Exempt by class: the kernel is the host's, not the container's. The scanner flags the headers package for its version string. |
+| Fixed upstream | 6 | A fix exists. This is the images' age, not a decision — an exception must never be written for one. |
+| **Needing triage** | **2** | No fix at any version, and not exempt. The only population an exception is the right instrument for. |
 
-None of them is in CISA KEV. The highest EPSS score seen is 0.05. Both are reported
+None of them is in CISA KEV. The highest EPSS score seen is 0.01. Both are reported
 for a human to read; neither gates anything.
 
 These results cannot say what their ignore file took out of them, so the number
@@ -66,27 +69,27 @@ the daily security audit reports it.
 
 | Image | Presets | Base | Carried HIGH/CRITICAL | Accepted |
 | ----- | ------- | ---- | --------------------- | -------- |
-| `buildpack-deps:trixie-curl@sha256:9e486725325568707dbd794ca9b53cffb7ddee2b8ac1b94941ca4d3d8c6e9df9` | cargo-audit | debian 13.7 | 107 | 77 |
-| `commitizen/commitizen:4.19.3@sha256:049443ca2fcb3fd55741736f4fcd02abc0a61ad142559bcbd8c3427922c3d2fd` | commitizen | alpine 3.24.3 | 78 | 9 |
-| `commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a` | commitlint | alpine 3.25.0 | 88 | none |
-| `dhi.io/alpine-base:3.24@sha256:c83afceb9027a70719ea5ed916754a94ecdbe33a64cb8bcbb4da9fbffaefe7b0` | test-hot-reload | alpine 3.24 | 14 | 4 |
-| `dhi.io/docker:29-cli@sha256:6c9080e61a53d7b5a1588a695fdb9e0cec24c8ced3e0c7d4070c3fdf62242b1a` | docker-buildx | debian 13.7 | 33 | 12 |
-| `dhi.io/gitleaks:8.30.1@sha256:c3a001d7a78ce8332edd3ee55e1e1084e41ececf665fb083265be959495e6351` | gitleaks | debian 13.8 | 76 | none |
-| `dhi.io/golang:1.26.11-alpine-dev@sha256:4dad3d1e12e1826d21eb81c1e6c544963679c0f765356dde045fe37a3685bd8b` | go-build, go-mod-tidy, go-test, godog, gofmt, govulncheck | alpine 3.24 | 13 | 2 |
-| `dhi.io/python:3.13.14-alpine-dev@sha256:cc27331edde031b8beabe3055f7816b06a36c0dbf4401f2fbc98735ba1910a6a` | bandit, mypy, pip-audit, pytest, python-build, twine | alpine 3.24 | 59 | 17 |
-| `dhi.io/trivy:0.74@sha256:d0e27ebe4919158a5db2f5bdd3d01e2723a6058ee8dbd53cc0ffa2931dc54b00` | trivy | debian 13.6 | 14 | none |
-| `ghcr.io/ansible/community-ansible-dev-tools:v26.11.0@sha256:f9caf58a32195c1c2d23cd2ef7f465bc89dd1c6adffa44cd144689b1d41a575a` | ansible-galaxy-build, ansible-galaxy-publish, ansible-lint, ansible-syntax, ansible-test, molecule, yamllint | fedora 44 | 143 | 14 |
-| `ghcr.io/astral-sh/ruff:0.8.2@sha256:84b0ad0023906db70b759b3b29e455dad0638159bf2de2b95086db1ab175917b` | ruff | none | 0 | none |
-| `ghcr.io/osscontainertools/kaniko:v1.28.0@sha256:f072b11159668f4d11ba3a38d489db7ff18eb961b8140de91a437c71c1747583` | kaniko | none | 54 | none |
-| `ghcr.io/probatum-org/probatum:0.8.0@sha256:b1f7a2bb4c1a44a29ee62b92fca4c6f6fb60fbc56843421dcd65c430d3697f51` | probatum | alpine 3.24.1 | 30 | 4 |
-| `ghcr.io/securego/gosec:2.31.0@sha256:14a4b22f6c669e131048604e336c0da7340da9af797acf8918e4a54fb7857305` | gosec | alpine 3.25.1 | 8 | 5 |
-| `golangci/golangci-lint:v2.16.0-alpine@sha256:6f57a3cf4ec1cfcfc6d7f17eaf42b139372d760baa4b4ef11323d72d0be28ad5` | golangci-lint | alpine 3.25.0 | 28 | 5 |
-| `goreleaser/goreleaser:v2.20.7@sha256:c489b310547c51db587a9dee3650d5129b5a63ba10c11d61b96ec30e7d1b96e6` | goreleaser | alpine 3.25.1 | 53 | 7 |
+| `buildpack-deps:trixie-curl@sha256:9e486725325568707dbd794ca9b53cffb7ddee2b8ac1b94941ca4d3d8c6e9df9` | cargo-audit | not scanned | not scanned | 77 |
+| `commitizen/commitizen:4.19.3@sha256:049443ca2fcb3fd55741736f4fcd02abc0a61ad142559bcbd8c3427922c3d2fd` | commitizen | not scanned | not scanned | 9 |
+| `commitlint/commitlint:21.3.0@sha256:62fd292ea9765218ae76b2db37d61d58b97ed11f1e15bc75d5419376e051ac5a` | commitlint | not scanned | not scanned | none |
+| `dhi.io/alpine-base:3.24@sha256:c83afceb9027a70719ea5ed916754a94ecdbe33a64cb8bcbb4da9fbffaefe7b0` | test-hot-reload | not scanned | not scanned | 4 |
+| `dhi.io/docker:29-cli@sha256:6c9080e61a53d7b5a1588a695fdb9e0cec24c8ced3e0c7d4070c3fdf62242b1a` | docker-buildx | not scanned | not scanned | 12 |
+| `dhi.io/gitleaks:8.30.1@sha256:c3a001d7a78ce8332edd3ee55e1e1084e41ececf665fb083265be959495e6351` | gitleaks | not scanned | not scanned | none |
+| `dhi.io/golang:1.26.11-alpine-dev@sha256:4dad3d1e12e1826d21eb81c1e6c544963679c0f765356dde045fe37a3685bd8b` | go-build, go-mod-tidy, go-test, godog, gofmt, govulncheck | not scanned | not scanned | 2 |
+| `dhi.io/python:3.13.14-alpine-dev@sha256:cc27331edde031b8beabe3055f7816b06a36c0dbf4401f2fbc98735ba1910a6a` | bandit, mypy, pip-audit, pytest, python-build, twine | not scanned | not scanned | 17 |
+| `dhi.io/trivy:0.74@sha256:d0e27ebe4919158a5db2f5bdd3d01e2723a6058ee8dbd53cc0ffa2931dc54b00` | trivy | not scanned | not scanned | none |
+| `ghcr.io/ansible/community-ansible-dev-tools:v26.11.0@sha256:f9caf58a32195c1c2d23cd2ef7f465bc89dd1c6adffa44cd144689b1d41a575a` | ansible-galaxy-build, ansible-galaxy-publish, ansible-lint, ansible-syntax, ansible-test, molecule, yamllint | not scanned | not scanned | 14 |
+| `ghcr.io/astral-sh/ruff:0.8.2@sha256:84b0ad0023906db70b759b3b29e455dad0638159bf2de2b95086db1ab175917b` | ruff | not scanned | not scanned | none |
+| `ghcr.io/osscontainertools/kaniko:v1.28.0@sha256:f072b11159668f4d11ba3a38d489db7ff18eb961b8140de91a437c71c1747583` | kaniko | not scanned | not scanned | none |
+| `ghcr.io/probatum-org/probatum:0.8.0@sha256:b1f7a2bb4c1a44a29ee62b92fca4c6f6fb60fbc56843421dcd65c430d3697f51` | probatum | not scanned | not scanned | 4 |
+| `ghcr.io/securego/gosec:2.31.0@sha256:14a4b22f6c669e131048604e336c0da7340da9af797acf8918e4a54fb7857305` | gosec | not scanned | not scanned | 5 |
+| `golangci/golangci-lint:v2.16.0-alpine@sha256:6f57a3cf4ec1cfcfc6d7f17eaf42b139372d760baa4b4ef11323d72d0be28ad5` | golangci-lint | not scanned | not scanned | 5 |
+| `goreleaser/goreleaser:v2.20.7@sha256:c489b310547c51db587a9dee3650d5129b5a63ba10c11d61b96ec30e7d1b96e6` | goreleaser | not scanned | not scanned | 7 |
 | `jauderho/prettier:3.10.3@sha256:7d2df5ff9001568b0abd533ed1d1579918bc130bed4ce18914959ab323c21505` | prettier | alpine 3.25.1 | 2 | 4 |
-| `koalaman/shellcheck:stable@sha256:bb596a0d169b85ddd81d8b6d3a2ff6d5baf5fca10b97f575ebc647c3dff62b3d` | shellcheck | none | 0 | none |
+| `koalaman/shellcheck:stable@sha256:bb596a0d169b85ddd81d8b6d3a2ff6d5baf5fca10b97f575ebc647c3dff62b3d` | shellcheck | not scanned | not scanned | none |
 | `maniator/gh:v2.106.0@sha256:e1adf49a35b15777dc45171eb65ed00a32dd4bade20cbab0b83744487760a8e4` | gh-release | alpine 3.24.1 | 13 | none |
-| `pyfound/black:26.5.1@sha256:bcdafe3e6a60fd181fde19859f7ee4c498557f03bb30af3fa880f502a66e5b5f` | black | debian 13.4 | 170 | 24 |
-| `rust:1.100.1-slim@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e` | cargo-build, cargo-publish, cargo-test, clippy, rustfmt | debian 13.8 | 145 | 15 |
+| `pyfound/black:26.5.1@sha256:bcdafe3e6a60fd181fde19859f7ee4c498557f03bb30af3fa880f502a66e5b5f` | black | not scanned | not scanned | 24 |
+| `rust:1.100.1-slim@sha256:ad7ede69a91f2774ba938f9beeb7971568f056854f269b7be7b27cfb4d72062e` | cargo-build, cargo-publish, cargo-test, clippy, rustfmt | not scanned | not scanned | 15 |
 
 ## Accepted findings
 
