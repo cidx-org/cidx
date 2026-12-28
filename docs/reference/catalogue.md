@@ -38,7 +38,7 @@ is a reviewed **manual repin** ([image lifecycle](../core-concepts/image-lifecyc
 | `gofmt` | code | `dhi.io/golang:1.26.11-alpine-dev` | yes |  | manual repin | — |
 | `golangci-lint` | code | `golangci/golangci-lint:v2.16.0-alpine` |  |  | automatic | — |
 | `mypy` | code | `dhi.io/python:3.13.14-alpine-dev` | yes |  | manual repin | — |
-| `prettier` | code | `jauderho/prettier:3.10.1` |  |  | automatic | — |
+| `prettier` | code | `jauderho/prettier:3.10.3` |  |  | automatic | — |
 | `ruff` | code | `ghcr.io/astral-sh/ruff:0.8.2` |  |  | manual repin | — |
 | `rustfmt` | code | `rust:1.100.1-slim` |  |  | automatic | — |
 | `shellcheck` | code | `koalaman/shellcheck:stable` |  |  | automatic | — |
@@ -59,7 +59,7 @@ is a reviewed **manual repin** ([image lifecycle](../core-concepts/image-lifecyc
 | `kaniko` | docker | `ghcr.io/osscontainertools/kaniko:v1.28.0` |  |  | manual repin | — |
 | `ansible-galaxy-publish` | release | `ghcr.io/ansible/community-ansible-dev-tools:v26.11.0` |  | publishing-credential | manual repin | — |
 | `cargo-publish` | release | `rust:1.100.1-slim` |  | publishing-credential | automatic | — |
-| `gh-release` | release | `maniator/gh:v2.104.0` |  | publishing-credential | automatic | — |
+| `gh-release` | release | `maniator/gh:v2.106.0` |  | publishing-credential | automatic | — |
 | `goreleaser` | release | `goreleaser/goreleaser:v2.20.7` |  | docker-socket, publishing-credential | automatic | — |
 | `twine` | release | `dhi.io/python:3.13.14-alpine-dev` | yes | publishing-credential | manual repin | — |
 
