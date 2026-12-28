@@ -351,7 +351,7 @@ needs goes in its `command` or `env`, where every run exercises it. A residual
 
 `command_flag` appends `<flag> <value>` to the preset's `command`. A
 `type = "bool"` option is a switch: enabled it appends the flag alone, disabled
-it appends nothing. For a shell-wrapped command (`sh -c '<script>'`) the flag is
+it appends nothing. For a shell-wrapped command (`sh -c '<script>'`, or `bash`) the flag is
 injected before the closing quote, so it reaches the wrapped tool instead of
 `sh`:
 

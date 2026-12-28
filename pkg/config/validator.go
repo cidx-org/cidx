@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 
 	"github.com/cidx-org/cidx/v3/pkg/presets"
 	"github.com/cidx-org/cidx/v3/pkg/semver"
@@ -63,6 +65,28 @@ func Validate(cfg *Config) ValidationResult {
 			continue
 		}
 		if _, _, err := presets.Lookup(name, section); err != nil {
+			result.Errors = append(result.Errors, err.Error())
+			result.Valid = false
+		}
+	}
+
+	// So is a command: a quote left open is refused by the run too.
+	names := map[string]bool{}
+	for name := range cfg.Overrides {
+		names[name] = true
+	}
+	for _, phase := range cfg.Phases {
+		for _, name := range phase.Containers {
+			names[name] = true
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(names)) {
+		preset, overrides, err := presets.Lookup(name, cfg.Overrides[name])
+		if err != nil {
+			continue // reported above when something runs it
+		}
+		merged := preset.MergeWith(overrides)
+		if err := presets.CommandProblem(name, merged.Command, merged.Entrypoint); err != nil {
 			result.Errors = append(result.Errors, err.Error())
 			result.Valid = false
 		}

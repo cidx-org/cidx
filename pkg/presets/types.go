@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"path"
 	"strconv"
 	"strings"
 
@@ -171,10 +172,13 @@ func applyOption(preset *Preset, name string, opt Option, value any) Preset {
 
 	// Apply to environment variable if specified
 	if opt.EnvVar != "" {
-		if p.Env == nil {
-			p.Env = make(map[string]string)
+		// A copy: the map is the catalogue's, shared by every alias of the preset.
+		env := make(map[string]string, len(p.Env)+1)
+		for k, v := range p.Env {
+			env[k] = v
 		}
-		p.Env[opt.EnvVar] = toString(value)
+		env[opt.EnvVar] = toString(value)
+		p.Env = env
 	}
 
 	// Apply to command flag if specified. A true boolean emits the flag alone;
@@ -215,6 +219,11 @@ func withCargoSeed(p Preset, dir string) Preset {
 	env["CARGO_NET_OFFLINE"] = "true"
 	p.Env = env
 
+	// Wrapped, a quote left open would be hidden from CommandProblem.
+	if quoteProblem(p.Command) != nil {
+		return p
+	}
+
 	const seed = `mkdir -p "$CARGO_HOME" && cp -a ` + cargoSeedMount + `/. "$CARGO_HOME"/ && `
 	if rest, ok := strings.CutPrefix(p.Command, shellCommandPrefix); ok && len(rest) >= 2 {
 		if quote := rest[0]; (quote == '\'' || quote == '"') && rest[len(rest)-1] == quote {
@@ -243,16 +252,24 @@ const shellCommandPrefix = "sh -c "
 // strips, so composition and execution agree by construction. Anything that
 // does not match that shape (plain commands, unbalanced quoting) keeps the
 // historical append-at-the-end behaviour.
+//
+// Another spelling of the shell (`bash -c '<script>'`, `/bin/sh -c '<script>'`)
+// is treated alike when the script is one quoted argument: SplitCommand hands
+// it over whole, so a flag after it would be lost the same way.
 func appendCommandFlag(command, flag, value string) string {
 	suffix := " " + flag
 	if value != "" {
 		suffix += " " + value
 	}
 
-	if rest, ok := strings.CutPrefix(command, shellCommandPrefix); ok && len(rest) >= 2 {
-		quote := rest[0]
-		if (quote == '\'' || quote == '"') && rest[len(rest)-1] == quote {
-			return command[:len(command)-1] + suffix + string(quote)
+	words := strings.SplitN(command, " ", 3)
+	if len(words) == 3 && words[1] == "-c" && len(words[2]) >= 2 {
+		shell, script := words[0], words[2]
+		quote := script[len(script)-1:]
+		quoted := (quote == "'" || quote == `"`) && strings.HasPrefix(script, quote)
+		single := !strings.Contains(script[1:len(script)-1], quote)
+		if quoted && (shell == "sh" || single && (path.Base(shell) == "sh" || path.Base(shell) == "bash")) {
+			return command[:len(command)-1] + suffix + quote
 		}
 	}
 

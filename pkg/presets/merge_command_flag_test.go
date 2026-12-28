@@ -82,6 +82,18 @@ func TestAppendCommandFlag(t *testing.T) {
 			want:    "sh -c ' --flag v",
 		},
 		{
+			name:    "bash wrapper injects before the closing quote",
+			command: "bash -c 'mypy .'",
+			flag:    "--strict",
+			want:    "bash -c 'mypy . --strict'",
+		},
+		{
+			name:    "a script followed by its own arguments appends at the end",
+			command: `/bin/sh -c 'mypy "$1"' 'src'`,
+			flag:    "--strict",
+			want:    `/bin/sh -c 'mypy "$1"' 'src' --strict`,
+		},
+		{
 			name:    "empty command keeps historical behaviour",
 			command: "",
 			flag:    "--flag",

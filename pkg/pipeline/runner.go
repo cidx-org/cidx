@@ -253,7 +253,30 @@ func (r *Runner) checkNetworkNeeds(target string) error {
 	return fmt.Errorf("nothing was started: --network %s refuses what these containers need\n%s", netguard.Public, strings.Join(refused, "\n"))
 }
 
+// checkCommands refuses a target one of whose commands leaves a quote open,
+// before any of its containers starts.
+func (r *Runner) checkCommands(target string) error {
+	var refused []string
+	for _, name := range r.containersOf(target) {
+		preset, overrides, err := presets.Lookup(name, r.config.Overrides[name])
+		if err != nil {
+			continue // reported when its turn comes
+		}
+		merged := preset.MergeWith(overrides)
+		if err := presets.CommandProblem(name, merged.Command, merged.Entrypoint); err != nil {
+			refused = append(refused, "  "+err.Error())
+		}
+	}
+	if len(refused) == 0 {
+		return nil
+	}
+	return fmt.Errorf("nothing was started:\n%s", strings.Join(refused, "\n"))
+}
+
 func (r *Runner) run(ctx context.Context, target string) error {
+	if err := r.checkCommands(target); err != nil {
+		return err
+	}
 	if err := r.checkNetworkNeeds(target); err != nil {
 		return err
 	}
@@ -766,9 +789,13 @@ func (r *Runner) printLocalSafetyDryRun(containerConfig *config.ContainerConfig)
 	// Resolved the way the executor resolves it, or the preview would answer a
 	// different question than the run: it printed the preset's declared
 	// IMAGE_TAG while the container was handed the exported one (issue #384).
+	command, _, err := executor.ResolveCommand(containerConfig)
+	if err != nil {
+		command = containerConfig.Command
+	}
 	r.logger.Infof("  ⚠️  Would execute (local safety - not running):")
 	r.logger.Infof("     Image: %s", containerConfig.Image)
-	r.logger.Infof("     Command: %s", presets.ExpandCommand(containerConfig.Command, containerConfig.Env))
+	r.logger.Infof("     Command: %s", command)
 	r.logger.Infof("     Workdir: %s", containerConfig.Workdir)
 
 	if len(containerConfig.Volumes) > 0 {

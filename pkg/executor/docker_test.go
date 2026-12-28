@@ -212,7 +212,10 @@ func TestParseCommand_Simple(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := parseCommand(tt.input)
+			_, got, err := parseCommand(tt.input, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if len(got) != len(tt.want) {
 				t.Fatalf("parseCommand(%q) = %v (len %d), want %v (len %d)", tt.input, got, len(got), tt.want, len(tt.want))
 			}
@@ -238,7 +241,10 @@ func TestParseCommand_ShellCommand(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := parseCommand(tt.input)
+			_, got, err := parseCommand(tt.input, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
 			if len(got) != 3 {
 				t.Fatalf("expected 3 parts, got %d: %v", len(got), got)
 			}

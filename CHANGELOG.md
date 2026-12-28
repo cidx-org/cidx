@@ -1,3 +1,9 @@
+## v3.16.3 (2026-12-28)
+
+### Fix
+
+- **run**: quotes in a `command` are read as a POSIX shell reads them, whatever the command starts with. Only `sh -c ` was handled: `bash -c '…'`, `/bin/sh -c '…'` or `tool --message 'two words'` were cut at the spaces and kept their quotes as letters. Text in single quotes is no longer expanded by cidx. Commands without quotes or backslashes, and `sh -c '…'`, give the same arguments as before. A quote that is never closed is refused before any container starts, naming the container, and `cidx validate` reports it. A container created from such a quoted command by an earlier version is recreated once
+
 ## v3.16.2 (2026-12-28)
 
 ### Fix

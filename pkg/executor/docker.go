@@ -194,7 +194,10 @@ func (e *DockerExecutor) Run(ctx context.Context, containerConfig *config.Contai
 
 	// Expand environment variables in volumes and command
 	volumes := expandVolumes(containerConfig.Volumes)
-	command := presets.ExpandCommand(containerConfig.Command, containerConfig.Env)
+	command, _, err := ResolveCommand(containerConfig)
+	if err != nil {
+		return err
+	}
 
 	if e.dryRun {
 		e.printDryRun(containerConfig, volumes, command)
@@ -655,17 +658,9 @@ func (e *DockerExecutor) createContainer(ctx context.Context, containerConfig *c
 		env = append(env, fmt.Sprintf("%s=%s", k, v))
 	}
 
-	// Parse command
-	// If custom entrypoint is set, keep command as single element
-	var cmdParts []string
-	// Empty entrypoint override ([""] to clear image default) should still parse command
-	hasRealEntrypoint := len(containerConfig.Entrypoint) > 0 && containerConfig.Entrypoint[0] != ""
-	if hasRealEntrypoint {
-		// With custom entrypoint, command should be a single element
-		cmdParts = []string{command}
-	} else {
-		// Without entrypoint (or empty override), parse normally
-		cmdParts = parseCommand(command)
+	_, cmdParts, err := ResolveCommand(containerConfig)
+	if err != nil {
+		return "", "", err
 	}
 
 	if len(cmdParts) == 0 {
@@ -816,10 +811,26 @@ func (e *DockerExecutor) printDryRun(containerConfig *config.ContainerConfig, vo
 	fmt.Println()
 }
 
-// parseCommand parses a command string into parts, handling shell commands specially
-func parseCommand(command string) []string {
-	// Trim whitespace
-	command = strings.TrimSpace(command)
+// ResolveCommand returns the command of a container with its variables
+// expanded, as it is shown, and the arguments the container receives.
+func ResolveCommand(c *config.ContainerConfig) (shown string, args []string, err error) {
+	if err := presets.CommandProblem(c.Name, c.Command, c.Entrypoint); err != nil {
+		return "", nil, err
+	}
+	if presets.ReplacesEntrypoint(c.Entrypoint) {
+		// With a custom entrypoint, the command is a single element
+		shown = presets.ExpandCommand(c.Command, c.Env)
+		return shown, []string{shown}, nil
+	}
+	return parseCommand(c.Command, c.Env)
+}
+
+// parseCommand expands a command and splits it into arguments. `sh -c ` takes
+// the rest as its script, whatever quotes it holds; any other command is split
+// by presets.SplitCommand.
+func parseCommand(raw string, env map[string]string) (shown string, args []string, err error) {
+	shown = presets.ExpandCommand(raw, env)
+	command := strings.TrimSpace(shown)
 
 	// Check if it's a shell command (sh -c 'script')
 	if strings.HasPrefix(command, "sh -c ") {
@@ -835,11 +846,11 @@ func parseCommand(command string) []string {
 			}
 		}
 
-		return []string{"sh", "-c", script}
+		return shown, []string{"sh", "-c", script}, nil
 	}
 
-	// For non-shell commands, use standard field splitting
-	return strings.Fields(command)
+	args, shown, err = presets.SplitCommand(raw, env)
+	return shown, args, err
 }
 
 // expandVolumes expands environment variables in volume mounts
@@ -1011,6 +1022,15 @@ func ReuseKey(c *config.ContainerConfig, command string, volumes []string, host 
 	// So does a bounded network. Added only when there is one, for the same reason.
 	if c.Network != nil {
 		shaped += "\x00network=" + c.Network.String()
+	}
+	// Quotes outside `sh -c ` used to be split at the spaces they enclose, so the
+	// same command text now gives other arguments: a container created before must
+	// not be reused. Added only for such a command, for the same reason.
+	if !presets.ReplacesEntrypoint(c.Entrypoint) && strings.ContainsAny(c.Command, `'"\`) &&
+		!strings.HasPrefix(strings.TrimSpace(c.Command), "sh -c ") {
+		if _, args, err := ResolveCommand(c); err == nil {
+			shaped += "\x00args=" + strings.Join(args, "\x00")
+		}
 	}
 	return configHash(c.Image, command, c.Workdir, c.Entrypoint, volumes, presets.ResolveContainerEnv(c.Command, c.Env), shaped)
 }

@@ -99,6 +99,8 @@ severity = "HIGH,CRITICAL"
 exit_code = 1
 ```
 
+In a `command`, single and double quotes keep their content in one argument, as in a POSIX shell (`bash -c 'make && make test'`, `tool --message 'two words'`), but patterns, pipes and semicolons only work inside a shell you call yourself, and a quote that is never closed is refused before anything starts.
+
 #### Running a Preset Twice: Aliases
 
 An override follows the container **name**, into every phase that runs it. To run one tool two ways — prettier checking in `code`, writing in `format` — declare a second container that is an **alias**: `preset` names the catalogue preset, and the section's other keys override it.

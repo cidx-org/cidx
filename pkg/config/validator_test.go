@@ -93,6 +93,28 @@ func TestValidate_OverrideOnlySectionWithoutImageRejected(t *testing.T) {
 	}
 }
 
+func TestValidateReportsAnUnclosedQuote(t *testing.T) {
+	validate := func(command string) ValidationResult {
+		return Validate(&Config{
+			Phases: map[string]Phase{"test": {Containers: []string{"my-check"}}},
+			Overrides: map[string]map[string]any{
+				"my-check": {"image": "example/tool:1.0", "command": command},
+			},
+		})
+	}
+
+	for _, command := range []string{`bash -c 'echo a`, `outil "a b`, `sh -c 'echo a`} {
+		result := validate(command)
+		if result.Valid || len(result.Errors) != 1 || !strings.Contains(result.Errors[0], "my-check") ||
+			!strings.Contains(result.Errors[0], "never closed") {
+			t.Errorf("Validate(%s) = %+v, want one error naming the container", command, result)
+		}
+	}
+	if result := validate(`bash -c 'echo a'`); !result.Valid {
+		t.Errorf("a closed quote is refused: %v", result.Errors)
+	}
+}
+
 // TestCheckVersion covers #212: required_version is a floor, and the "v2.1.4"
 // spelling of every tag and doc example must match the "2.1.4" a release binary
 // reports.

@@ -87,15 +87,20 @@ func ResolveContainerEnv(command string, env map[string]string) map[string]strin
 // shell inside the container, and expanding them here would resolve them
 // against the host instead.
 func ExpandCommand(command string, env map[string]string) string {
-	expanded := command
-	for key, declared := range env {
-		placeholder := fmt.Sprintf("${%s}", key)
-		expanded = strings.ReplaceAll(expanded, placeholder, ResolveEnvValue(key, declared))
-	}
+	expanded := expandPlaceholders(command, env)
 
 	if strings.HasPrefix(strings.TrimSpace(command), "sh -c") {
 		return expanded
 	}
 
 	return ExpandEnv(expanded)
+}
+
+// expandPlaceholders substitutes the ${KEY} of the declared env only.
+func expandPlaceholders(text string, env map[string]string) string {
+	for key, declared := range env {
+		placeholder := fmt.Sprintf("${%s}", key)
+		text = strings.ReplaceAll(text, placeholder, ResolveEnvValue(key, declared))
+	}
+	return text
 }
